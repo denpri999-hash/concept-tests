@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy - concept waitlists</title><meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; form-action 'none'; base-uri 'none'">
+<style>body{margin:0;font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#14202b;background:#fbfcfd}main{max-width:720px;margin:0 auto;padding:32px 20px 60px}h1{font-size:28px}h2{font-size:19px;margin-top:28px}input,button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #c9d2db;max-width:100%}input{width:min(100%,380px)}button{background:#14202b;color:#fff;cursor:pointer;margin-top:6px}.m{min-height:1.4em;color:#5a6876}[hidden]{display:none!important}</style></head><body><main>
+<h1>Privacy and data deletion</h1>
+<p>These pages are an independent test of whether people want certain product ideas. The products do not exist yet. No payment is requested or accepted.</p>
+<h2>What we store</h2>
+<ul><li>If you join a waitlist: your email address, the product, the price shown to you, the time, a rough country (from your connection; we do not store your IP address), your browser language, and the traffic source tag.</li>
+<li>If you only visit: a random visitor ID kept in your browser (local storage) and anonymous view/click counts. No advertising cookies.</li>
+<li>Optional price survey answers, if you give them.</li></ul>
+<h2>Why and for how long</h2>
+<p>To measure demand and to tell you if a product goes ahead. We do not sell or share this data. Waitlist data is deleted when the test ends or after 12 months at the latest. Data is held in a cloud database with no public read access.</p>
+<h2>Email</h2>
+<p>We have not sent any email yet. Before we ever do, each message will include a working unsubscribe link.</p>
+<h2>Delete your data</h2>
+<p>Only the owner of an entry can delete it. When you join a waitlist you get a private deletion code (shown once on the page and kept in this browser).</p>
+<p><b>This browser:</b> <button type="button" id="mine">Delete everything saved from this browser</button></p>
+<p><b>With a code:</b><br><input id="code" placeholder="paste your deletion code" autocomplete="off"> <button type="button" id="bycode">Delete</button></p>
+<div id="mailbox" hidden><p><b>Lost your code?</b> Enter your email. We send a confirmation link to that address; only someone who can open it can delete the entry.<br><input type="email" id="e" placeholder="you@email.com"> <button type="button" id="byemail">Send confirmation link</button></p></div>
+<div id="confirmbox" hidden><p><b>Confirm deletion</b> of all entries for the email that received this link.<br><button type="button" id="confirm">Yes, delete my data</button></p></div>
+<p class="m" id="m" role="status"></p>
+<p><a href="javascript:history.back()">Back</a></p>
+</main><script>
+var CFG={"backend":null};var B=CFG.backend,m=document.getElementById('m');
+function say(t){m.textContent=t}
+function discover(){if(B)return Promise.resolve();return fetch('config.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():{}}).then(function(j){if(j&&j.mode==='supabase'&&/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(j.url||'')&&j.key)B={mode:'supabase',url:j.url,key:j.key,mail:!!j.mail};else B={mode:'local',api:(j&&j.api)||''}}).catch(function(){B={mode:'local',api:''}})}
+function call(name,body){return discover().then(function(){
+ if(B.mode==='supabase')return fetch(B.url+'/rest/v1/rpc/'+name,{method:'POST',headers:{'content-type':'application/json',apikey:B.key},body:JSON.stringify(body)}).then(function(r){return r.json()});
+ var map={kl_delete_by_token:['/api/forget',function(b){return{token:b.p_token}}]};var e=map[name];if(!e)return Promise.resolve({ok:false,error:'Not available in this mode.'});
+ return fetch((B.api||'')+e[0],{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(e[1](body))}).then(function(r){return r.json()})})}
+function del(token){return call('kl_delete_by_token',{p_token:token})}
+document.getElementById('bycode').onclick=function(){var t=document.getElementById('code').value.trim();if(!t)return;say('Working...');del(t).then(function(j){say(j&&j.removed?'Done. Your entry was deleted.':'No entry found for this code.')}).catch(function(){say('The service is offline right now. Please try again later.')})};
+document.getElementById('mine').onclick=function(){var t={};try{t=JSON.parse(localStorage.getItem('kl_tokens')||'{}')}catch(e){}var ks=Object.keys(t);if(!ks.length){say('No saved entries in this browser. Use your deletion code instead.');return}say('Working...');Promise.all(ks.map(function(k){return del(t[k])})).then(function(r){var n=r.filter(function(j){return j&&j.removed}).length;try{localStorage.removeItem('kl_tokens')}catch(e){}say('Done. Deleted '+n+' entr'+(n===1?'y':'ies')+'.')}).catch(function(){say('The service is offline right now. Please try again later.')})};
+discover().then(function(){if(B.mode==='supabase'&&B.mail)document.getElementById('mailbox').hidden=false});
+document.getElementById('byemail').onclick=function(){var e=document.getElementById('e').value.trim();if(!e)return;say('Working...');call('kl_request_deletion',{p_email:e}).then(function(){say('If this address is on a waitlist, a confirmation link is on its way. Nothing is deleted until you open it.')}).catch(function(){say('Error. Please try again later.')})};
+var h=(location.hash.match(/confirm=([a-f0-9]{24,64})/)||[])[1];
+if(h){document.getElementById('confirmbox').hidden=false;document.getElementById('confirm').onclick=function(){say('Working...');call('kl_confirm_deletion',{p_token:h}).then(function(j){say(j&&j.removed?'Done. Your data was deleted.':'This link is invalid or already used.')}).catch(function(){say('Error. Please try again later.')})}}
+</script></body></html>
