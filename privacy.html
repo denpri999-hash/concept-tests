@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy - concept waitlists</title><meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; form-action 'none'; base-uri 'none'">
+<style>body{margin:0;font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#14202b;background:#fbfcfd}main{max-width:720px;margin:0 auto;padding:32px 20px 60px}h1{font-size:28px}h2{font-size:19px;margin-top:28px}input,button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #c9d2db}button{background:#14202b;color:#fff;cursor:pointer}.m{min-height:1.4em;color:#5a6876}</style></head><body><main>
+<h1>Privacy and data deletion</h1>
+<p>These pages are an independent test of whether people want certain product ideas. The products do not exist yet. No payment is requested or accepted.</p>
+<h2>What we store</h2>
+<ul><li>If you join a waitlist: your email address, the product, the page variant and price you saw, the time, a rough country (from your connection, not your IP address), your browser language, and the traffic source tag.</li>
+<li>If you only visit: a random visitor ID kept in your browser (local storage) and anonymous view/click counts. We do not store IP addresses and do not use advertising cookies.</li>
+<li>Optional price survey answers, if you give them.</li></ul>
+<h2>Why and for how long</h2>
+<p>To measure demand and to tell you if a product goes ahead. We do not sell or share this data. We delete waitlist data when the test ends or after 12 months at the latest, whichever comes first.</p>
+<h2>Email</h2>
+<p>We have not sent any email yet. Before we ever do, each message will include a working unsubscribe link.</p>
+<h2>Delete your data</h2>
+<p>Enter the email you used and we will remove it from all waitlists immediately.</p>
+<form id="f"><input type="email" id="e" placeholder="you@email.com" required> <button type="submit">Delete my email</button></form>
+<p class="m" id="m" role="status"></p>
+<p><a href="javascript:history.back()">Back</a></p>
+</main><script>
+var API=null;var m=document.getElementById('m');
+function base(){if(API!==null)return Promise.resolve(API);return fetch('config.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():{}}).then(function(j){API=(j&&j.api)||'';return API}).catch(function(){API='';return API})}
+document.getElementById('f').addEventListener('submit',function(ev){ev.preventDefault();m.textContent='Working...';
+base().then(function(b){return fetch(b+'/api/forget',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:document.getElementById('e').value})})})
+.then(function(r){return r.json()}).then(function(j){m.textContent=j.ok?'Done. Your email was removed from the waitlists.':(j.error||'Error')}).catch(function(){m.textContent='The service is offline right now. Please try again later.'})});
+</script></body></html>

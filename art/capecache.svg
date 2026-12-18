@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-label="Concept illustration of CapeCache: a handlebar pouch with a rain cape unrolling and clipping to mirrors">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfd8e3"/><stop offset="1" stop-color="#eef2f6"/></linearGradient>
+<linearGradient id="cape" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a3d" stop-opacity=".95"/><stop offset="1" stop-color="#d9480f" stop-opacity=".85"/></linearGradient>
+</defs>
+<rect width="1200" height="900" fill="url(#bg)"/>
+<!-- rain -->
+<g stroke="#7b8da3" stroke-width="3" stroke-linecap="round" opacity=".6"><path d="M80 60l-16 46M200 20l-16 46M330 80l-16 46M470 30l-16 46M610 90l-16 46M760 40l-16 46M900 100l-16 46M1040 50l-16 46M1150 120l-16 46M140 200l-16 46M420 190l-16 46M700 200l-16 46M980 210l-16 46"/></g>
+<ellipse cx="600" cy="810" rx="430" ry="30" fill="#000" opacity=".13"/>
+<!-- handlebar -->
+<path d="M180 400h840" stroke="#2f3640" stroke-width="22" stroke-linecap="round"/>
+<circle cx="170" cy="400" r="30" fill="#161a1f"/><circle cx="1030" cy="400" r="30" fill="#161a1f"/>
+<!-- mirrors -->
+<path d="M300 400v-120" stroke="#2f3640" stroke-width="10"/><ellipse cx="300" cy="250" rx="52" ry="38" fill="#222831"/><ellipse cx="300" cy="250" rx="40" ry="28" fill="#9db4cc"/>
+<path d="M900 400v-120" stroke="#2f3640" stroke-width="10"/><ellipse cx="900" cy="250" rx="52" ry="38" fill="#222831"/><ellipse cx="900" cy="250" rx="40" ry="28" fill="#9db4cc"/>
+<!-- cape draping -->
+<path d="M230 400 C 200 560 170 700 130 790 L 1070 790 C 1030 700 1000 560 970 400 Z" fill="url(#cape)"/>
+<path d="M300 400 C 290 520 300 640 330 790M900 400 C 910 520 900 640 870 790" stroke="#fff" stroke-opacity=".25" stroke-width="4" fill="none"/>
+<!-- clips -->
+<rect x="278" y="366" width="44" height="48" rx="10" fill="#ffd8bd" stroke="#8a2f07" stroke-width="4"/>
+<rect x="878" y="366" width="44" height="48" rx="10" fill="#ffd8bd" stroke="#8a2f07" stroke-width="4"/>
+<!-- pouch -->
+<rect x="500" y="440" width="200" height="130" rx="30" fill="#2f3640"/>
+<rect x="500" y="440" width="200" height="40" rx="20" fill="#454d59"/>
+<text x="600" y="540" text-anchor="middle" font-family="Arial,sans-serif" font-size="30" font-weight="700" fill="#ffb27a" letter-spacing="1">CapeCache</text>
+<g font-family="Arial,sans-serif" font-size="26" fill="#2a3340"><text x="80" y="170">Mirror clips</text><text x="480" y="640" fill="#fff">Unrolls from the pouch</text></g>
+<rect x="30" y="840" width="520" height="40" rx="8" fill="#ffffff" opacity=".85"/>
+<text x="46" y="867" font-family="Arial,sans-serif" font-size="22" fill="#33404f">Concept illustration - not a photo of a built product</text>
+</svg>
