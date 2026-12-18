@@ -59,7 +59,7 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
   </div>
   <img class="art" src="../art/capecache.svg" alt="CapeCache concept illustration" width="1200" height="900">
 </div>
-<div id="survey" class="honest" hidden style="margin:0 0 20px"><b>One quick question (optional)</b><p style="margin:6px 0 10px">Which price feels fair for what we described? This is a survey, not an offer.</p><div data-opts class="opts"></div><p data-thanks class="msg ok"></p></div>
+<div id="survey" class="honest" hidden style="margin:0 0 20px"><b>One quick question (optional)</b><p style="margin:6px 0 10px">Which price feels fair for what we described? This is a survey, not an offer.</p><div data-opts class="opts"></div><p data-code class="msg" style="word-break:break-all;font-size:14px"></p><p data-thanks class="msg ok"></p></div>
 <section><h2>The problem</h2><ul class="p"><li>Sudden downpours catch riders without cover; cheap ponchos tear, flap and get lost.</li><li>Capes stuffed under the seat can end up damp or musty by the time you need them.</li><li>Hands and mirrors are the first things to get in the way of loose plastic.</li></ul></section>
 <section><h2>How it would work</h2><ol class="how"><li><span class="n">1</span><div><b>Mount the pouch</b><p>A small pouch straps to the handlebar and stays dry.</p></div></li><li><span class="n">2</span><div><b>Pull the cape</b><p>It unrolls from the pouch in seconds.</p></div></li><li><span class="n">3</span><div><b>Clip and ride</b><p>Mirror clips hold the cape away from your hands and your view.</p></div></li></ol><p style="color:var(--mut);margin-top:14px">Planned hero pledge: cape + pouch + 2 mirror clips.</p></section>
 <section><div class="honest"><h2>What we do not know yet</h2><ul class="p"><li>Prototype not built. Visibility, wind flap and fit across rider heights are untested.</li><li>Material options (coated nylon vs. TPU) and their cost are unknown.</li><li>The name CapeCache has not been checked as a trademark.</li></ul><p style="margin:10px 0 0">We would rather tell you now than after you pay. This page measures interest only.</p></div></section>
@@ -80,11 +80,14 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
 </div>
 <script>
 /* Landing page client logic. Injected inline by lib/landing.js (the config placeholder below is replaced with JSON).
-   - A/B variant assignment (localStorage), unique visitor id, source/referrer, language
-   - excludes: ?nolog=1, ?internal=1 (sticky flag), webdriver/headless browsers
-   - API discovery: baked-in CFG.api, else ../config.json {api}, else same origin; health check before enabling forms */
+   A/B test = PRICE ONLY: headline, text, images and buttons are identical for every visitor; only the displayed price differs.
+   - variant assignment (localStorage), unique visitor id, source/referrer, language
+   - excludes own/test visits: ?nolog=1, ?internal=1 (sticky), webdriver/headless browsers
+   - backend discovery: ../config.json  ->  {"mode":"supabase","url":"https://x.supabase.co","key":"<public anon/publishable key>"}
+                                          or {"mode":"local","api":"https://tunnel-or-host"}   (rollback path)
+   - a health check runs first; if the backend is unreachable the forms are disabled instead of pretending to work */
 (function () {
-  var CFG = {"slug":"capecache","api":null,"variants":[{"id":"A","headline":"Caught in the rain? Cover that stays within reach.","sub":"The idea: a rain cape that unrolls from a handlebar pouch and clips away from your hands.","price":29,"cta":"Join the waitlist"},{"id":"B","headline":"The poncho that doesn't live in a soggy seat box.","sub":"The idea: a sealed handlebar pouch keeps the cape dry and on the bike, instead of soggy under the seat.","price":39,"cta":"Get early-bird access"}]};
+  var CFG = {"slug":"capecache","backend":null,"variants":[{"id":"A","price":29},{"id":"B","price":39}]};
   var q = new URLSearchParams(location.search);
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   if (q.get('internal') === '1') ls('kl_internal', '1');
@@ -97,33 +100,53 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
   var vId = (forced && CFG.variants.some(function (x) { return x.id === forced; }) && forced) || ls(vk) || CFG.variants[Math.floor(Math.random() * CFG.variants.length)].id;
   if (!forced) ls(vk, vId);
   var V = CFG.variants.filter(function (x) { return x.id === vId; })[0] || CFG.variants[0];
-  var src = (q.get('utm_source') || q.get('ref') || q.get('src') || '').toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 40);
+  var src = (q.get('utm_source') || q.get('ref') || q.get('src') || '').toLowerCase().replace(/[^a-z0-9._:-]/g, '').slice(0, 40);
   if (!src && document.referrer) { try { var rh = new URL(document.referrer).hostname.replace(/^www\./, ''); if (rh !== location.hostname) src = ('ref:' + rh).slice(0, 40); } catch (e) {} }
-  var lang = (navigator.language || '').slice(0, 10);
+  var lang = (navigator.language || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 10);
 
   function each(sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); }
-  each('[data-headline]', function (e) { e.textContent = V.headline; });
-  each('[data-sub]', function (e) { e.textContent = V.sub; });
   each('[data-price]', function (e) { e.textContent = V.price; });
-  each('[data-cta]', function (e) { e.textContent = V.cta; });
 
-  var API = CFG.api || null, online = false;
-  function post(path, body) {
-    return fetch((API || '') + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true });
-  }
-  function track(type) { if (nolog || !online) return; try { post('/api/track', { product: CFG.slug, variant: V.id, visitor: vid, type: type, source: src, lang: lang }); } catch (e) {} }
+  var B = null, online = false; // B = backend config
   function timeout(ms) { return new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout')); }, ms); }); }
+  function rpc(name, body) {
+    return fetch(B.url + '/rest/v1/rpc/' + name, { method: 'POST', headers: { 'content-type': 'application/json', apikey: B.key }, body: JSON.stringify(body || {}), keepalive: true })
+      .then(function (r) { return r.text().then(function (t) { var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {} return j || {}; }); });
+  }
+  function local(path, body) {
+    return fetch((B.api || '') + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true })
+      .then(function (r) { return r.json().catch(function () { return {}; }); });
+  }
+  var api = {
+    track: function (type) {
+      var b = { product: CFG.slug, variant: V.id, visitor: vid, type: type, source: src, lang: lang };
+      return B.mode === 'supabase' ? rpc('kl_track', { p_product: b.product, p_variant: b.variant, p_visitor: b.visitor, p_type: b.type, p_source: b.source, p_lang: b.lang }) : local('/api/track', b);
+    },
+    lead: function (email, website) {
+      return B.mode === 'supabase'
+        ? rpc('kl_submit_lead', { p_product: CFG.slug, p_variant: V.id, p_visitor: vid, p_email: email, p_consent: true, p_source: src, p_lang: lang, p_website: website || '' })
+        : local('/api/lead', { product: CFG.slug, variant: V.id, visitor: vid, email: email, consent: true, price_seen: V.price, source: src, lang: lang, website: website || '' });
+    },
+    intent: function (token, band) {
+      return B.mode === 'supabase' ? rpc('kl_submit_intent', { p_token: token, p_band: band }) : local('/api/intent', { token: token, band: band });
+    },
+    health: function () {
+      var p = B.mode === 'supabase' ? rpc('kl_ping', {}) : fetch((B.api || '') + '/api/health', { cache: 'no-store' }).then(function (r) { return r.json(); });
+      return Promise.race([p, timeout(5000)]).then(function (j) { return !!(j && j.ok); }).catch(function () { return false; });
+    }
+  };
+  function track(type) { if (nolog || !online) return; try { api.track(type); } catch (e) {} }
 
   function discover() {
-    if (API !== null) return Promise.resolve();
+    if (CFG.backend) { B = CFG.backend; return Promise.resolve(); }
     return Promise.race([fetch('../config.json', { cache: 'no-store' }), timeout(4000)])
       .then(function (r) { return r.ok ? r.json() : {}; })
-      .then(function (j) { API = (j && typeof j.api === 'string') ? j.api.replace(/\/+$/, '') : ''; })
-      .catch(function () { API = ''; });
-  }
-  function health() {
-    return Promise.race([fetch((API || '') + '/api/health', { cache: 'no-store' }), timeout(4000)])
-      .then(function (r) { return r.ok; }).catch(function () { return false; });
+      .then(function (j) {
+        if (j && j.mode === 'supabase' && /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(j.url || '') && j.key) B = { mode: 'supabase', url: j.url, key: j.key };
+        else if (j && typeof j.api === 'string') B = { mode: 'local', api: j.api.replace(/\/+$/, '') };
+        else B = { mode: 'local', api: '' };
+      })
+      .catch(function () { B = { mode: 'local', api: '' }; });
   }
   function setOffline() {
     each('[data-form]', function (f) {
@@ -131,6 +154,9 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
       var m = f.querySelector('.msg'); m.className = 'msg err';
       m.textContent = 'Sign-ups are temporarily offline while we test. Please check back soon.';
     });
+  }
+  function saveToken(product, token) {
+    try { var t = JSON.parse(ls('kl_tokens') || '{}'); t[product] = token; ls('kl_tokens', JSON.stringify(t)); } catch (e) {}
   }
 
   function bindForms() {
@@ -146,14 +172,13 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
         if (!f.consent.checked) { m.textContent = 'Please tick the consent box.'; m.className = 'msg err'; return; }
         if (nolog) { m.textContent = 'Preview mode (test visit): nothing was saved.'; m.className = 'msg ok'; return; }
         btn.disabled = true;
-        post('/api/lead', { product: CFG.slug, variant: V.id, visitor: vid, email: email, consent: true, price_seen: V.price, source: src, lang: lang, website: f.website.value })
-          .then(function (r) { return r.json().catch(function () { return {}; }); })
+        api.lead(email, f.website.value)
           .then(function (j) {
             if (j && j.ok) {
-              m.textContent = j.duplicate ? 'You are already on the list. Thank you!' : 'Thanks! You are on the waitlist. No payment was taken.';
+              m.textContent = 'Thanks! You are on the waitlist. No payment was taken.';
               m.className = 'msg ok'; f.email.value = '';
-              if (j.token && !j.duplicate) showSurvey(j.token);
-            } else { m.textContent = (j && j.error) || 'Something went wrong. Please try again.'; m.className = 'msg err'; }
+              if (j.token) { saveToken(CFG.slug, j.token); showSurvey(j.token); }
+            } else { m.textContent = (j && (j.error || j.message)) || 'Something went wrong. Please try again.'; m.className = 'msg err'; }
           })
           .catch(function () { m.textContent = 'Network error. Please try again.'; m.className = 'msg err'; })
           .then(function () { btn.disabled = false; });
@@ -166,11 +191,12 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
     var p = Number(V.price);
     var opts = [['lower', 'Around $' + Math.max(5, Math.round(p * 0.7)) + ' or less'], ['planned', 'About $' + p + ' (the planned price)'], ['higher', 'Up to $' + Math.round(p * 1.3) + ' would be fine'], ['none', 'Not at these prices']];
     box.hidden = false;
+    var code = box.querySelector('[data-code]'); if (code) code.textContent = 'Your private deletion code (keep it, it is the only key to delete your entry): ' + token;
     var list = box.querySelector('[data-opts]'); list.innerHTML = '';
     opts.forEach(function (o) {
       var b = document.createElement('button'); b.type = 'button'; b.textContent = o[1];
       b.addEventListener('click', function () {
-        post('/api/intent', { token: token, band: o[0] }).catch(function () {});
+        api.intent(token, o[0]).catch(function () {});
         box.querySelector('[data-thanks]').textContent = 'Thank you, that helps us a lot.'; list.innerHTML = '';
       });
       list.appendChild(b);
@@ -179,7 +205,7 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
   }
 
   bindForms();
-  discover().then(health).then(function (ok) {
+  discover().then(function () { return api.health(); }).then(function (ok) {
     online = ok;
     if (!ok) { if (!nolog) setOffline(); return; }
     if (!nolog && !sessionStorage.getItem('kl_seen_' + CFG.slug)) { try { sessionStorage.setItem('kl_seen_' + CFG.slug, '1'); } catch (e) {} track('view'); }
