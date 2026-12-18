@@ -83,7 +83,7 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
    A/B test = PRICE ONLY: headline, text, images and buttons are identical for every visitor; only the displayed price differs.
    - variant assignment (localStorage), unique visitor id, source/referrer, language
    - excludes own/test visits: ?nolog=1, ?internal=1 (sticky), webdriver/headless browsers
-   - backend discovery: ../config.json  ->  {"mode":"supabase","url":"https://x.supabase.co","key":"<public anon/publishable key>"}
+   - backend discovery: ../config.json  ->  {"api":"https://<name>.<account>.workers.dev"}  (Cloudflare Worker; the Supabase mode is kept as an option)
                                           or {"mode":"local","api":"https://tunnel-or-host"}   (rollback path)
    - a health check runs first; if the backend is unreachable the forms are disabled instead of pretending to work */
 (function () {
@@ -129,6 +129,12 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
     },
     intent: function (token, band) {
       return B.mode === 'supabase' ? rpc('kl_submit_intent', { p_token: token, p_band: band }) : local('/api/intent', { token: token, band: band });
+    },
+    report: function (stage, msg) {
+      if (!B) return;
+      try {
+        (B.mode === 'supabase' ? rpc('kl_client_error', { p_product: CFG.slug, p_stage: stage, p_message: String(msg || '').slice(0, 200) }) : local('/api/error', { product: CFG.slug, stage: stage, message: String(msg || '').slice(0, 200) })).catch(function () {});
+      } catch (e) {}
     },
     health: function () {
       var p = B.mode === 'supabase' ? rpc('kl_ping', {}) : fetch((B.api || '') + '/api/health', { cache: 'no-store' }).then(function (r) { return r.json(); });
@@ -178,9 +184,12 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
               m.textContent = 'Thanks! You are on the waitlist. No payment was taken.';
               m.className = 'msg ok'; f.email.value = '';
               if (j.token) { saveToken(CFG.slug, j.token); showSurvey(j.token); }
-            } else { m.textContent = (j && (j.error || j.message)) || 'Something went wrong. Please try again.'; m.className = 'msg err'; }
+            } else {
+              m.textContent = (j && (j.error || j.message)) || 'Something went wrong. Please try again.'; m.className = 'msg err';
+              if (!j || (!j.error && !j.message) || /schema|function|permission|relation/i.test(String(j.message || ''))) api.report('lead', JSON.stringify(j || {}));
+            }
           })
-          .catch(function () { m.textContent = 'Network error. Please try again.'; m.className = 'msg err'; })
+          .catch(function (err) { m.textContent = 'Network error. Please try again.'; m.className = 'msg err'; api.report('lead', 'network: ' + (err && err.message)); })
           .then(function () { btn.disabled = false; });
       });
     });
@@ -207,7 +216,7 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
   bindForms();
   discover().then(function () { return api.health(); }).then(function (ok) {
     online = ok;
-    if (!ok) { if (!nolog) setOffline(); return; }
+    if (!ok) { if (!nolog) { setOffline(); api.report('health', 'backend unreachable'); } return; }
     if (!nolog && !sessionStorage.getItem('kl_seen_' + CFG.slug)) { try { sessionStorage.setItem('kl_seen_' + CFG.slug, '1'); } catch (e) {} track('view'); }
   });
 })();
